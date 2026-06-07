@@ -1,0 +1,25 @@
+name: Ping Supabase Keep-Alive
+
+on:
+  schedule:
+    - cron: '0 9 * * 1,4'   # Every Monday and Thursday at 9AM UTC (2:30PM Sri Lanka time)
+  workflow_dispatch:          # Allows manual trigger from GitHub Actions tab
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase PostgREST
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            -X GET "${SUPABASE_URL}/rest/v1/" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
+          echo "Supabase ping status: $STATUS"
+          if [ "$STATUS" != "200" ]; then
+            echo "WARNING: Supabase ping returned $STATUS"
+            exit 1
+          fi
